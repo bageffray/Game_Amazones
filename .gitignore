@@ -1,0 +1,13 @@
+#ignore ALL latex mk files
+*.fdb_latexmk
+*.fls
+*.nav
+*.log
+*.aux
+*.snm
+*.out
+*.synctex.gz
+*.toc
+*.class
+.idea
+amazons/target

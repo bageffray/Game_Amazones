@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.sourceforge.io/dtds/configuration_1_3.dtd">
+
+<module name="Checker">
+    <module name="TreeWalker">
+        <module name="JavadocType">
+            <property name="allowMissingParamTags" value="true" />
+        </module>
+        <module name="JavadocMethod">
+            <property name="allowMissingParamTags" value="true" />
+            <!-- Removed allowMissingThrowsTags property -->
+        </module>
+        <module name="WhitespaceAround">
+            <property name="tokens"
+                value="ASSIGN, PLUS, MINUS, MULTIPLY, DIVIDE, BITWISE_AND, BITWISE_OR, BITWISE_XOR, EQUAL, NOT_EQUAL, LESS, GREATER, LESS_EQUAL, GREATER_EQUAL, AND, OR" />
+        </module>
+        <module name="LineLength">
+            <property name="max" value="100" />
+        </module>
+        <module name="FileTabCharacter">
+            <property name="eachLine" value="true" />
+        </module>
+        <module name="EmptyLineSeparator">
+            <property name="allowMultipleEmptyLines" value="false" />
+        </module>
+        <module name="MagicNumber">
+            <property name="ignoreNumbers" value="0, 1, 2, 3, 4, 5, 6, 7, 8, 9" />
+        </module>
+        <module name="CheckstyleHeader">
+            <property name="headerFile" value="path/to/header.txt" /> <!-- Update this path if needed -->
+        </module>
+        <module name="FinalLocalVariable" />
+        <module name="FinalParameters" />
+        <module name="MissingJavadocType" />
+        <module name="MissingJavadocMethod" />
+        <module name="MissingJavadocPackage" />
+        <module name="IllegalCatch" />
+        <module name="IllegalThrows" />
+        <module name="RedundantModifier" />
+        <module name="UnusedImports" />
+        <module name="UnusedLocalVariable" />
+        <module name="UnusedPrivateMethod" />
+        <module name="UnusedPrivateField" />
+        <module name="EmptyCatchBlock" />
+        <module name="ReturnCount" />
+        <module name="MethodLength">
+            <property name="max" value="50" />
+        </module>
+    </module>
+</module>

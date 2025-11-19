@@ -1,0 +1,9 @@
+W
+__WxW_
+W_____
+_____W
+_____x
+B__xBB
+__Bx__
+1. W b0-c0 d0  B b5-c5 d5
+2. W f1-f2 f3  B e5-e4 d4

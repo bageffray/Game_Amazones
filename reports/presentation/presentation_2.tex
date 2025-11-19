@@ -1,0 +1,229 @@
+\documentclass{beamer}
+\usepackage{xskak, tikz}
+\usepackage{chessboard}
+\usepackage{graphicx} % Required for inserting images
+\usetheme{Madrid}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+
+\title{PdP: Présentation du projet}
+\author{Master Bordeaux}
+
+\begin{document}
+\begin{frame}
+    \maketitle
+\end{frame}
+\begin{frame}{Sommaire}
+\tableofcontents
+\end{frame}
+
+\begin{frame}{Liste des besoins non fonctionnels}
+  \begin{block}{F1. Langage de programmation}
+    Le langage devra être en Java SE 17+
+    \end{block}
+    \begin{block}{F2. Style de codage}
+    Le coding style du programme devra respecter celui de Google
+    \end{block}
+    \begin{block}{F3. Langue par défaut}
+    La documentation, le nom des variables, des fonctions et ds fichiers devront être en anglais.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins non fonctionnels}
+  \begin{block}{F4. Système cible}
+    Le programme devra fonctionner sur des systèmes d'exploitation GNU/Linux.
+    \end{block}
+    \begin{block}{F5. Documentation}
+    Le programme et le code source devront être documenté
+    \end{block}
+    \begin{block}{F6. Test}
+        Le programme devra être testé et validé par suffisament de tests pour garantir son bon fonctionnement.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins non fonctionnels}
+  \begin{block}{F7. Bugs}
+    Aucun bug menant à un crash ne doit être présent dans le programme. Les spécifications doivent être respectés et les erreurs doivent générer des messages d'erreurs.
+    \end{block}
+    \begin{block}{F8. Performances}
+    Les performances du programme doivent être mesurées et documentées pour différentes entrées du programme ainsi que pour ses cas limites.
+    \end{block}
+    \begin{block}{F9. Build système}
+    Le build-system devra être basé sur Maven.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins non fonctionnels}
+  \begin{block}{F10. Frameworks de tests}
+    Le framework de test sera basé sur JUnit+Jacoco
+    \end{block}
+    \begin{block}{F11. Gestion des options}
+    Les options en ligne de commande seront gérées par la bibliothèque commons-cli.
+    \end{block}
+    \begin{block}{F12. Bibliothèque graphique}
+    La bibliothèque graphique utilisé sera basé sur JavaFx.
+    \end{block}
+    \begin{block}{F13. Internationalisation}
+    Le framework d'internationalisation sera basé sur ResourceBundle et Locale.
+    \end{block}
+\end{frame}
+\begin{frame}{Liste des besoins fonctionnels - Fonctionnalités de base}
+  \begin{block}{F14. Création d'une classe Pièces}
+    La classe piéces comportera 4 sous classe (Flèches, reine, noir et blanc)
+    qui elle même comporterons un bitboard permettant de stocker le comportement des diffrrentes pièces. 
+  \end{block}
+  \begin{block}{F15. Création d'une classe Coups/Move}
+    La classe Move qui permettra de jouer un coup.
+  \end{block}
+  \begin{block}{F16. Création d'une classe Joueur}
+    La calsse joueurs qui aura deux object: joueur 1 et 2.
+  \end{block}
+  \begin{block}{F17. Création d'une clase Plateau}
+    La classe plateau qui permetra de relier toutes les autre classe entre elles.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins fonctionnels - Fonctionnalités de base}
+  \begin{block}{F18. Nom de l'exécutable principal}
+    L'exécutable principal doit s'appeler 'amazons' et permettre de lancer tous le programme.
+  \end{block}
+  \begin{block}{F19. Création du plateau}
+    Créer une classe Board de taille 10x10 par défaut.\\
+    Prérequis : F14.
+  \end{block}
+  \begin{block}{F20. Faire avancer une reine}
+    Pouvoir faire avancer une jeton "Reine", si c'est possible.\\
+    Prérequis : F17.
+  \end{block}
+  \begin{block}{F21. Placer une flèche}
+    Pouvoir placer un jeton "Flèche" afin de bloquer les autres amazones.
+    Prérequis : F17.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins fonctionnels - Fonctionnalités de base}
+  \begin{block}{F22. Fin de partie}
+    Le programme doit pouvoir détecter la fin de partie et afficher le résultat de la partie (Echec et Mat, Pat, etc).
+  \end{block}
+  \begin{block}{F23. Abandon}
+    Pouvoir abandonner une partie en cours (-a).
+  \end{block}
+  \begin{block}{F24. Interface en ligne de commande}
+    Afficher une interface en ligne de commande qui permettre une interaction avec l'utilisateur via le terminal, et affichant la mise à jour du plateau de jeu à chaque coup.
+  \end{block}
+\end{frame}
+\begin{frame}{Liste des besoins fonctionnels - Fonctionnalités avancées}
+    \begin{block}{F25. Recommencer une partie}
+    Il doit être possible à tout moment d'abandonner une partie en cours pour en recommencer une nouvelle.
+  \end{block}
+  \begin{block}{F26. Sauvegarder et charger une partie}
+Il doit être possible de sauvegarder une partie puis de pouvoir la recharger ultérieurement.
+  \end{block}
+  \begin{block}{F27. Historique des coups}
+  L'historique sera représentée comme une liste des tours du jeu.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins fonctionnels - Fonctionnalités avancées}
+  \begin{block}{F28. Usage générale de la ligne de commande}
+    Le programme sera lancé comme ceci :
+      \begin{tcolorbox}
+     # amazons [OPTIONS] [FILENAME]
+    \end{tcolorbox}
+  \end{block}
+  \begin{block}{F29. Ajout des différentes options de ligne de commande}
+  Il doit être possible d'afficher différentes informations en fonctions des options précisée en ligne de commande (-h pour "help", -v pour "verbose, -d pour "debug")
+  \end{block}
+  \begin{block}{F30. Naviguer dans l'historique}
+  Il doit être possible de revenir en arrière ou d'aller en avant dans l'historique des coups joués.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins fonctionnels - Modes de jeux}
+  \begin{block}{F31. Plateau}
+   Nous pourrons modifier la taille du plateau.
+  \end{block}
+  \begin{block}{F32. Blitz}
+    Un mode qui nous permetra de jouer avec un temps limite.
+    Création d'une nouvelle classe timer avec les fonctions strat et stop.
+   \end{block}
+   \begin{block}{F33. Contest}
+    Le mode contets permettra de lancer un programme contest en chargeant un fichier.
+    Le programme affichera le joueur et le coup à jouer.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins fonctionnels - Interface graphique}
+  \begin{block}{F34. Fonctions de base}
+    On pourra jouer une game avec toutes les fonctionnalités avec l'interface graphique.
+  \end{block}
+  \begin{block}{F35. Menu}
+    Dans le menu nous pourrons :
+    \begin{enumerate}
+      \item Lancer, sauvgarder, charger et quitter une nouvelle partie.
+      \item Changer les "settings" et afficher une aide.
+      \item Naviguer dans l'historique des coups.
+      \item Consulter des informations sur le programmes (Versions, auteurs, ...)
+    \end{enumerate}
+  \end{block}
+  \begin{block}{F36. Affichage des coups joué}
+    L'interface graphique affichera sur le coté l'historique des coups joué en les numérotants.
+  \end{block}
+\end{frame}
+
+
+\begin{frame}{Liste des besoins fonctionnels - Partie IA - Heuristiques}
+  \begin{block}{F37. Choix des heuristiques}
+        Nous choisirons quelle heuristique sera utilisé avec le flag -heuristic HEURISTIC pour notre IA. 
+  \end{block}
+  \begin{block}{F38. Heuristique d'évaluation de position}
+        Le programme devra calculer les heuristiques en fonction de l'état du jeux afin de renvoyer le score en fonction de certain critères (nombre de cases sécurisé, bloquage d'un amazone ennemie etc...)
+  \end{block}
+  \begin{block}{F39. Heuristique de fin de partie}
+    Créer une heuristique de fin afin d'obtimiser le temps de recherche (exemple: lorsque les amazones enemies sont bloquées).
+  \end{block}
+\end{frame}
+\begin{frame}{Liste des besoins fonctionnels  - Partie IA - Exploration de l'arbre des coups}
+    \begin{block}{F40 Exploration peu profonde préliminaire}
+            Option '--ai-shallow' permettant une exploration peu profonde de l'arbre des coups possibles et d'ordonner les coups en fonction de leur intérêt.
+            Utilise l'$\alpha \beta$ prunning.
+    \end{block}
+    \begin{block}{F41 Option profondeur de recherche}
+        Option '--ai-depth DEPTH'permettant de fixer la profondeur de recherche de l'algorithme utilisé.            
+    \end{block}
+    \begin{block}{F42 Option sur le temps de réflexion}
+        Option '--ai-time TIME' permettant de fixer un temps limite à l'algorithme. Le meilleur coups trouvé doit être joué à la fin du temps limite. Par défaut 5 secondes.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Liste des besoins fonctionnels - Partie IA - Algorithme de recherche}
+    \begin{block}{F43 Algorithme de recherche MiniMax}
+        Utilisation de l'algorithme MiniMax pour explorer l'arbre des coups possibles. Option activée par défaut.
+    \end{block}
+     \begin{block}{F44 Algorithme de recherche $\alpha \beta$}
+        Utilisation de l'algorithme $\alpha \beta$ prunning pour explorer l'arbre des coups possibles. Option activée par défaut lors de l'éxecution du mode IA mais '--ai-mode ab' disponible.
+    \end{block}
+     \begin{block}{F45 Algorithme de recherche Monte Carlo Tree Search}
+        l'option de '--ai mode mtcs' utilisera l'algorithme de recherche Monte Carlo
+    \end{block}
+    
+\end{frame}
+
+
+
+% \begin{frame}{Liste des besoins fonctionnels - Options}
+%   \begin{block}{F?. Nom de l'exécutable principal}
+%     L'exécutable principal doit s'appeler 'amazons' et permettre de lancer tous le programme.
+%   \end{block}
+%   \begin{block}{F?. Usage général}
+%     Le programme sera lancé comme ceci :
+%       \begin{tcolorbox}
+%      \# amazons [OPTIONS] [FILENAME]
+%     \end{tcolorbox}
+%   \end{block}
+% \end{frame}
+% \begin{frame}{Algorithmes}
+%   \section{Algorithmes}
+  
+
+\end{document}

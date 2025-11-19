@@ -1,0 +1,52 @@
+#https://docs.gitlab.com/ee/ci/
+#image: maven:3.8.1-jdk-17
+
+stages:
+  - build
+  - test
+  - coverage
+
+build:
+  stage: build
+  tags:
+    - Debian
+    - Bookworm
+    - CREMI
+  script:
+    - cd amazons
+    - java -version 
+    - mvn clean package
+  artifacts:
+    paths:
+      - target/*.jar  
+
+test:
+  stage: test
+  tags:
+    - Debian
+    - Bookworm
+    - CREMI
+  script:
+    - cd amazons
+    - mvn test
+  artifacts:
+    paths:
+      - target/surefire-reports/*.xml
+    reports:
+      junit: target/surefire-reports/*.xml 
+
+coverage:
+  stage: coverage
+  tags:
+    - Debian
+    - Bookworm
+    - CREMI
+  script:
+    - cd amazons
+    - mvn jacoco:report
+  artifacts:
+    paths:
+      - target/site/jacoco/  
+  coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+)%/' 
+
+

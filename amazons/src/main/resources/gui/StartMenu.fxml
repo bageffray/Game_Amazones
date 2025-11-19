@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Button?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="project.gui.StartMenu"
+      alignment="CENTER" spacing="20" prefWidth="400" prefHeight="300"
+      style="-fx-background-color: #f0f0f0;">
+    
+    <Label text="Welcome to Amazons" style="-fx-font-size: 24px; -fx-font-weight: bold;" />
+    <Button text="New Game" onAction="#handleNewGame" prefWidth="200"/>
+    <Button text="Load Game" onAction="#handleLoadGame" prefWidth="200"/>
+</VBox>

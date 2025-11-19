@@ -1,0 +1,1407 @@
+\documentclass{rapportECL}
+\usepackage{enumitem}
+\usepackage{chessboard}
+\usepackage{fancyvrb}
+\usepackage{framed}
+\usepackage{layout}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[a4paper, margin=1in]{geometry} % Original page size and margins
+\begin{document}
+
+%----------- Informations du rapport ---------
+
+\titre{Rapport Préliminaire} %Titre du fichier .pdf
+\sujet{Projet de Programmation} %Nom du sujet
+
+\enseignant{ Boris \textsc{Mansencal}
+            Emmanuel \textsc{Fleury} }
+
+\eleves{Julien \textsc{Astruc} \\
+		Calliste \textsc{Boudoux d'Hautefeuille} \\ 
+		Teo \textsc{De Mendonca}  \\
+            Emeline \textsc{Dufour-Vity} \\
+            Baptiste \textsc{Geffray} } \\
+
+%----------- Initialisation -------------------
+        
+\fairemarges %Afficher les marges
+\fairepagedegarde %Créer la page de garde
+\tabledematieres %Créer la table de matières
+
+%------------ Corps du rapport ----------------
+
+
+\section{Présentation du sujet} 
+
+Le sujet de notre projet de programmation est la conception du jeu de plateau Amazone, crée par Walter Zamkauskas en 1988.
+Codé en java.
+
+\section{Explication détaillée}
+
+\subsection{Règles du jeu}
+
+Le jeu des Amazones est un jeu de plateau pour deux joueurs, où chaque joueur contrôle une série d'amazones qui se déplacent sur un damier et doivent bloquer les autres en lançant des flèches sur le plateau.\\
+
+\underline{Situation initiale :} un plateau de 10x10, sur lequel figure 8 amazones (4 noires et 4 blanches).\\
+
+\underline{Objectif du jeu :} L'objectif du jeu est de bloquer toutes les amazones de l'adversaire, en les empechant de faire un mouvement légal.\\
+
+\underline{Règles de déplacement :} Les amazones se déplacent sur le plateau de manière similaire aux reines dans les échecs : 
+\begin{enumerate}
+    \item Mouvement en ligne droite
+    \item Mouvement en diagonale
+\end{enumerate}
+Elles ne peuvent pas passer par dessus une autre amazone ou une flèche.\\
+\\
+\underline{Déroulement de la partie :}
+Chaque action se divise en 2 parties: 
+    \begin{enumerate}
+        \item Déplacer une amazone (\symqueen) de même manière qu'une reine dans les échecs (verticalement, horizontalement et orthogonalement), il ne peut pas traverser une autre amazone ou une flèche.  
+        \item Ensuite, le joueur peut tirer une flèche depuis l'amazone qu'il vient de déplacer, cette flèche a les mêmes propriétés que le déplacement d'une amazone.
+    \end{enumerate}\\
+\\
+\underline{Fin de partie :} La partie prend fin lorsqu'un des joueurs n'a plus de coups possibles.\\
+\\
+Voici un exemple de comment se déroule une partie d'amazones :
+\begin{center}
+\newchessgame
+\setchessboard{
+  showmover=false, 
+  labelleft=true, 
+  labelbottom=true, 
+  labelright=false, 
+  labeltop=false, 
+  maxfield= j10, 
+  boardfontsize=10pt,
+  setblack={Qa7,Qd10,Qj7,Qg10},
+  addwhite={Qa4,Qd1,Qj4,Qg1}
+}
+\chessboard
+\setchessboard{
+  showmover=false, 
+  labelleft=true, 
+  labelbottom=true, 
+  labelright=false, 
+  labeltop=false, 
+  maxfield= j10, 
+  boardfontsize=10pt,
+  setblack={Qa7,Qd10,Qj7,Qg10},
+  addwhite={Qa4,Qd6,Qj4,Qg1},
+    color=black!100,
+  colorbackfield={g9}  
+}
+\chessboard
+\setchessboard{
+  showmover=false, 
+  labelleft=true, 
+  labelbottom=true, 
+  labelright=false, 
+  labeltop=false, 
+  maxfield= j10, 
+  boardfontsize=10pt,
+  setblack={Qd1,Qg1,Qe5,Qd10},
+  addwhite={Qe2,Qf7,Qj7,Qc8},
+  color=black!100,
+  pgfstyle=color,
+  markfields={c1,e1,f1,a2,b2,d2,f2,g2,a3,b3,d3,e3,f3,g3,h3,b4,c4,f4,g4,b5,c5,d5,f5,h5,c6,e6,f6,g6,h6,i6,j6,c7,d7,e7,i7,a8,b8,d8,e8,g8,h8,i8,j8,b9,c9,d9,f9,i9,a10,e10,h10}
+}
+\chessboard
+\end{center}
+\newpage
+\subsection{Structure de données}
+Pour ce projet nous utiliseron les structure de données suivante:
+\begin{itemize}
+    \item des bitboards, qui nous permeteron de représenter l'état du plateau de jeux, tout au long d'une partie d'amazones.
+    On implementera les bitboards en faisant une liste de liste ce qui nous permettra d'accéder rapidement à une case donné du plateau. 
+    Nous aurons 5 bitboards qui nous permeterons de représenter l'état des amazones, des pions blanc, des pions noir, des flèches et enfin de toutes les pièces.
+    \item une liste, qui nous permettra d'enregistrer et de naviguer dans l'historique.
+    \item la classe StateGame qui nous permetra de stocker si les différents mode de jeux sont activés ou non, sous formes de bool. 
+    \item des fichiers, pour pouvoir sauvegarder un plateau grace au fonctions comme
+\end{itemize}
+\newpage
+\subsection{Algorithme}  
+
+\begin{enumerate}
+    \item \textbf{Algorithme de recherche Minimax}\\
+    L’algorithme Minimax est utilisé pour explorer les coups possibles et choisir le plus avantageux en simulant les réponses adverses.\\
+    \\
+    Cet algorithme fonctionne en construisant un arbre de jeu où :
+    \begin{itemize}
+        \item Le joueur IA maximise son score en choisissant les meilleurs coups.
+        \item L’adversaire minimise le score en répliquant avec les pires options possibles pour l’IA.
+    \end{itemize}\\
+\\
+Voici son \textbf{implémentation} :
+\begin{center}
+\begin{framed}
+    \begin{verbatim}
+Move minimax(GameState state, int depth) {
+    if (depth == 0 || game_over(state)) {
+        return evaluate_position(state);
+    }
+
+    if (is_maximizing_player(state)) {
+        double max_eval = -INFINITY;
+        Move best_move;
+        for (Move move : get_possible_moves(state)) {
+            double eval = minimax(apply_move(state, move), depth - 1);
+            if (eval > max_eval) {
+                max_eval = eval;
+                best_move = move;
+            }
+        }
+        return best_move;
+    } else {
+        double min_eval = INFINITY;
+        Move worst_move;
+        for (Move move : get_possible_moves(state)) {
+            double eval = minimax(apply_move(state, move), depth - 1);
+            if (eval < min_eval) {
+                min_eval = eval;
+                worst_move = move;
+            }
+        }
+        return worst_move;
+    }
+}
+    \end{verbatim}
+    \end{framed}
+\end{center}
+\newpage
+    \item \textbf{Alpha-Beta Pruning}\\
+    Minimax est efficace mais souffre d’une explosion combinatoire. L’algorithme Alpha-Beta Pruning optimise cette recherche en évitant d’explorer des branches inutiles.\\
+    \\
+    Le principe de cet algorithme est  :
+    \begin{itemize}
+        \item Alpha : La meilleure valeur obtenue pour le joueur maximisant.
+        \item Beta : La meilleure valeur obtenue pour le joueur minimisant.
+        \item Si une branche produit un score pire que beta, elle est ignorée.
+    \end{itemize}\\
+\\
+Voici son \textbf{implémentation} :
+\begin{center}
+\begin{framed}
+    \begin{verbatim}
+Move alpha_beta(GameState state, int depth, double alpha, double beta) {
+    if (depth == 0 || game_over(state)) {
+        return evaluate_position(state);
+    }
+
+    if (is_maximizing_player(state)) {
+        double max_eval = -INFINITY;
+        Move best_move;
+        for (Move move : get_possible_moves(state)) {
+            double eval = alpha_beta(apply_move(state, move), depth - 1, alpha, beta);
+            if (eval > max_eval) {
+                max_eval = eval;
+                best_move = move;
+            }
+            alpha = max(alpha, eval);
+            if (beta <= alpha) break;  // Coupe la branche
+        }
+        return best_move;
+    } else {
+        double min_eval = INFINITY;
+        Move worst_move;
+        for (Move move : get_possible_moves(state)) {
+            double eval = alpha_beta(apply_move(state, move), depth - 1, alpha, beta);
+            if (eval < min_eval) {
+                min_eval = eval;
+                worst_move = move;
+            }
+            beta = min(beta, eval);
+            if (beta <= alpha) break;
+        }
+        return worst_move;
+    }
+}
+    \end{verbatim}
+    \end{framed}
+\end{center}
+
+\newpage
+        \item \textbf{Monte Carlo Tree Search (MCTS)}\\
+    L’algorithme Monte Carlo Tree Search est une approche basée sur la simulation aléatoire des parties pour déterminer le meilleur coup.\\
+    \\
+    Les étapes de cet algorithme est  :
+    \begin{enumerate}
+        \item \textbf{Sélection :} Descendre dans l’arbre en suivant les coups les plus prometteurs.
+        \item \textbf{Expansion :} Ajouter un nouveau nœud à l’arbre.
+        \item \textbf{Simulation :} Jouer des parties aléatoires depuis ce nœud.
+        \item \textbf{Rétropropagation :} Mettre à jour les valeurs des nœuds en fonction des résultats des simulations.
+    \end{enumerate}\\
+\\
+Voici son \textbf{implémentation} :
+\begin{center}
+\begin{framed}
+    \begin{verbatim}
+Move monte_carlo_search(GameState state, int time_limit) {
+    MonteCarloTree tree(state);
+    auto start_time = now();
+    while (elapsed_time(start_time) < time_limit) {
+        tree.simulate();
+    }
+    return tree.best_move();
+}
+    \end{verbatim}
+    \end{framed}
+\end{center}
+
+    
+\end{enumerate}
+
+\newpage
+\section{Architecture du projet}
+Le diagramme \ref{fig1} présente l'architechture de notre projet.
+\begin{center}
+\includegraphics[scale=0.23]{uml(4).drawio (1).png}
+\captionof{figure}{Diagramme des classes}
+\label{fig1}
+\end{center}
+\newpage
+\section{Liste des besoins visés}
+\subsection{Généralité}
+
+\begin{itemize}[label=\textbullet]
+    \item \textbf{F1 - Langage de programmation}\\
+    Le langage de programmation de ce projet devra se faire en Java SE 17+.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+    \end{itemize}
+    
+    \item \textbf{F2 - Style de codage}\\
+    Le style de codage du programme doit respecter celui de Google.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Usage de l’outil Google Java Format pour appliquer automatiquement le style de codage de Google.
+    \end{itemize}
+    
+    \item \textbf{F3 - Langue par d\'efaut dans le code}\\
+    La documentation, le nom des variables, des fonctions et des fichiers devront être en anglais.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+    \end{itemize}
+    
+    \item \textbf{F4 - Syst\`eme de cible}\\
+    Le programme devra fonctionner sur un syst\`eme d’exploitation GNU/Linux.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Utiliser sur une Debian 12.0 pour le d\'eveloppement.
+        \item Tester sur une Ubuntu ..., Arch 6.12.10 et Fedora (sur une image Docker).
+    \end{itemize}
+    
+    \item \textbf{F5 - Documentation}\\
+    Le programme et le code source devront être document\'es : manuel utilisateur, option d’aide en ligne de commande et commentaires dans le code source.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Utilisation d’un ReadMe comme manuel utilisateur.
+        \item Option d’aide en ligne de commande grâce à l’option -h (cf F16).
+    \end{itemize}
+    
+    \item \textbf{F6 - Tests}\\
+    Le programme devra être test\'e et valid\'e par suffisamment de tests pour garantir son bon fonctionnement (couverture d’au moins 80\%). Les tests devront être automatis\'es et faciles à lancer.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item Usage de JUnit (pour la cr\'eation des codes de tests) et Jacoco (pour la couverture) (cf F10).
+        \item Usage d’une option en ligne de commande pour lancer l’ensemble des tests.
+    \end{itemize}
+    
+    \item \textbf{F7 - Bugs}\\
+    Aucun bug menant à un crash ne doit être pr\'esent dans le programme. Les sp\'ecifications doivent être respect\'ees et les erreurs doivent g\'en\'erer des messages d’erreur.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Traitement des exceptions et des cas d’erreurs dans le code par des messages s’affichant dans le terminal.
+    \end{itemize}
+    
+    \item \textbf{F8 - Performances}\\
+    Les performances du programme doivent être mesur\'ees et document\'ees pour diff\'erentes entr\'ees du programme ainsi que pour ses cas limites.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Pr\'esence d’un rapport contenant :
+        \begin{itemize}
+            \item les temps moyens de r\'eponse pour chaque \'etape cl\'e du jeu.
+            \item une comparaison des performances entre plusieurs versions du jeu.
+        \end{itemize}
+        \item Le programme devra garantir une r\'eactivit\'e imm\'ediate aux actions du joueur.
+        \item Si elle est impl\'ement\'ee, l’IA aura une option permettant de sp\'ecifier le temps de r\'eflexion de l’algorithme de recherche. Ce temps sera de 5 secondes par d\'efaut. (cf F60).
+        \item Usage de l’outil VisualVM afin d’effectuer les diff\'erentes mesures n\'ecessaires \`a l’\'evaluation des performances de notre projet.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Bibliothèques et outils}
+
+\begin{itemize}[label=\textbullet]
+    \item \textbf{F9 : Build System}\\
+    Le 'build-system' devra être basé sur Maven
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Utiliser une version de Java supérieur à  Java 9, version 17.0.13 utilisée dans notre environnement,  et utiliser au minimum la version 3.6.0 de Maven
+    \end{itemize}
+\item \textbf{F10 : Framework de tests}\\
+Le frameword de test sera basé sur JUnit + JaCoCo
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Usage de JUnit5. La version de Java minimum est Java 8.
+        \item Pour JaCoCo : usage de JaCoCo Maven Plugin (utilisation de Maven 3.0 minimum et version de Java supérieur à Java 8).
+
+    \end{itemize}
+\item \textbf{F11 : Gestion des options}\\
+Les options en ligne de commande seront gérées par la bibliothèque common-cli.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Usage de Commons-cli 1.9.0 : Utilisation de Java 8 minimum requise 
+    \end{itemize}
+\item \textbf{F12 : Bibliothèque graphique}\\
+La bibliothèque graphique utilisé sera basé sur JavaFx.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Usage de JavaFx 1.2 : Utilisation de Java SE Development Kit Update 13 , version 17.0.13 utilisée dans notre environnement.
+    \end{itemize}
+\item \textbf{F13 : Internationalisation}\\
+Le framework d'internationalisation sera basé 'RessourceBundle' et 'Locale'
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel
+        \item Utilisation Classe RessourceBundle et type Locale : il faut avoir Java 1
+\end{itemize}
+\end{itemize}
+\newpage
+\subsection{Options en ligne de commande}
+\begin{itemize}[label=\textbullet]
+\item \textbf{F14 - Nom de l'exécutable principal}\\
+Notre exécutable doit s'appeler 'amazone' et permettre de lancer tout le programme.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} Aucun
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 23/02/25
+    \item \textbf{Signature de la commande :} ./amazons
+\end{itemize}
+
+\item \textbf{F15 - Usage général}\\
+\noindent Le programme ce lancera ainsi:
+\begin{verbatim}
+    #> amazons [OPTIONS] [FILENAME]
+\end{verbatim}
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F14, F39, F41, F40
+    \item \textbf{Développeur :} Julien
+    \item \textbf{Date de livraison :} 16/02/25
+    \item Fonction : 
+    \begin{itemize}
+        \item Le programme vérifie si les options sont correcte (ex: -V ou --version pour afficher la version) sinon le programme affichera un message d'erreur. 
+        \item Si un nom de ficher est donné (par exemple toto) il devra charger une partie depuis celui-ci.Sinon il démarrera une nouvelle partie. 
+        \item Les messages seront ecrit sur la sortie standard(stdout) et les messages d'erreurs devront être ecrit sur la sortie d'erreur standard (stderr).
+        \item il doit aussi retourner le code de retour du programme EXIT\_SUCCESS en cas de bon fonctionnement ou EXIT\_FAILLURE en cas d'erreur.
+    \end{itemize} 
+    \item Signature: 
+    \begin{itemize}
+        \item public static void main(String[] args){}
+    \end{itemize} 
+    \item Tests: 
+    \begin{itemize}
+        \item On testera le comportement du programme quand on passera des arguments valide (ex: -V,-d), un fichier existant et vérifier le retour du programme.
+        \item On testera aussi avec des argument invalide( -k ou -t -10), et un nom de fichier invalide.
+    \end{itemize}  
+\end{itemize}
+
+\item \textbf{F16 - Aide en ligne de commande}\\
+L'option 'h','--help' affiche l'aide puis quitte.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F15
+    \item \textbf{Développeur :} Julien
+    \item \textbf{Date de livraison :} 23/02/25
+    \item On appellera une fonction help afin d'afficher sur la sortie standard l'aide du jeux.
+    \item \textbf{Signature :}
+    \begin{enumerate}
+        \item void help(void)
+    \end{enumerate}
+    \item  \textbf{Test :} On vérifia si notre programme affichera l'aide et quittera le programme
+\end{itemize}
+\item \textbf{F17 - Version}
+L'option '-V','--version' affiche la version du programme puis quitte.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F15
+    \item \textbf{Développeur :} Emeline
+    \item \textbf{Date de livraison :} 16/02/25
+    \item On appellera une fonction version afin d'afficher sur la sortie standard la version du jeux.
+    \item  \textbf{Test :} On vérifia si notre programme affichera la version puis il quitte 
+\end{itemize}
+\item \textbf{F18 - Mode verbose}
+L'option '-v','--verbose' affiche des informations supplémentaire pendant l’exécution.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F15
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 25/02/25
+    \item Notre fonction verbose affichera des informations supplémentaire comme l'affichage des appel de fonctions, le temps passée par exemple. Il va donc dependre de GameState. 
+    \item Signature:
+    \begin{enumerate}
+        \item void verbose(void)
+    \end{enumerate}
+    \item  \textbf{Test :} On vérifia si notre programme affichera bien des informations supplémentaires 
+\end{itemize}
+\item \textbf{F19 - Mode debug}
+L'option 'd','--debug' affiche l'aide puis quitte.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Développeur :} Calliste
+    \item \textbf{Date de livraison :} 16/02/25
+    \item \textbf{Prérequis :} (F15.) Usage général
+    \item Il doit afficher des informations comme dans verbose mais avec des informations supplementaires comme l'affichage des données du bitmask.
+    \item Signature:
+    \begin{enumerate}
+        \item void debug(void)
+    \end{enumerate}
+    \item  \textbf{Test :} On vérifia si notre programme affichera bien des informations supplémentaires 
+\end{itemize}
+\item \textbf{F20 - Mode blitz}
+L'option 'b','--blitz' permettra de jouer en mode blitz. Dans ce mode, un temps limite sera donné à chaque joueur pour jouer un coup. Si le temps d'un des joueur est écoulé, il perd la partie.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} (F15.) Usage général, (F44.) État du jeux
+    \item \textbf{Développeur :} Julien
+        \item \textbf{Date de livraison :} 27/02/25
+    \item Ce flag permettra d'activer les deux timers stocké dans le a structure de donnée de l'état du jeux. Il fera donc appel a la fonction void add\_timer(30) qui est le temps par default.
+    \item  \textbf{Test :} On vérifia si le flag active les deux timers ainsi que la condition d’échec. 
+\end{itemize}
+\item \textbf{F21 - Durée du blitz}
+L'option '-t TIME','--time TIME' permettra de spécifier le temps limite en minutes pour chaque joueur en mode blitz. Par défaut, le temps limite sera de 30 minutes. Si cette option est donnée sans l'option '-b','--blitz', elle sera ignorée mais un message d'avertissement sera affiché.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} (F15.) Usage général, (F20.) Mode Blitz, (F44.) État du jeux.
+    \item \textbf{Développeur :} Julien
+        \item \textbf{Date de livraison :} 02/03/25
+    \item Ce flag est une spécification du blitz car elle permet de modifier le temps au lancement de notre jeux. Par exemple notre lors de l'appel -t 50, il devra donc ajouter 50 min au timer des deux joueurs via la fonction add\_timer(50).
+    \item  \textbf{Test :} On vérifira si notre timer change en fonction de la valeur donnée dans -t et aussi elle verifira si il y a belle et bien le flag -b ou --blitz dans l'argument précedent 
+\end{itemize}
+\item \textbf{F22 - Mode contest}
+L'option '-c FILENAME','--contest FILNAME' permet de lancer le programme en mode 'contest' en chargeant une partie depuis un fichier 'FILENAME'. Le programme devra alors afficher le joueur et le coup à jouer au format décrit dans cette spécification.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} (F15.) Usage général (F40.) Format de fichier simplifié 
+    \item \textbf{Développeur :} Baptiste
+        \item \textbf{Date de livraison :} 06/03/25
+    \item Le mode "contest" consiste à donner un fichier avec le joueur courant et l'état du jeu, et permet d'obtenir le coup suivant. Par exemple, le fichier d'entrée est mis à jour avec le nouvel état du jeu. Ce mode doit en fait permettre de faire jouer deux programmes l'une contre l'autre (par exemple un programme python contre un programme java).
+    \item  \textbf{Test :}On testera si notre programme reçoit un fichier de sauvegarde conforme. 
+\end{itemize}
+\item \textbf{F23 - Taille du plateau}
+L'option '-n SIZE','--size SIZE' permettra de spécifier la taille du plateau de jeu (de 4 à 11).Par défaut, le plateau sera de taille 10x10.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item   \textbf{Prerequis :} (F15.) Usage général (F42.)Plateau de jeu
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 28/03/25
+    \item   Le flag -n size devra passer au plateau du jeux un taille size. Notre plateau devra donc générer une partie avec un plateau de size X size via la fonction create de Board. Les amazones devront être positionner en conséquence.  
+    \item    \textbf{Test :} On verifira si notre size est comprit entre 4 et 11 car si le jeux est plus petit que 4 par 4,on ne pourra pas poser toutes nos amazones et si le plateau est trop grand, alors les ia seront lentes. 
+\end{itemize}
+\item \textbf{F24 - Mode IA}
+L'option '-a[COLOR]','--ai[COLOR]' permet de lancer le programme en mode joureur artificiel avec la couleur COLOR ('W','B' et 'A' (All), W par défaut).
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prerequis :} (F15.) Usage général,(F42.) Plateau de jeux
+    \item Le programme devra créer un joueur artificiel avec une couleur spécifié.Il devra aussi utiliser un algorithme de recherche afin de predire son prochain coup.
+    \item  \textbf{Test :} On testera le bon fonctionnement de notre appelle de fonction en verifiant que notre programme nous renvoie un message d'erreur si on passe une couleur non valide. 
+\end{itemize}
+
+\item \textbf{F24.1 - Mode IA, Choix de l'algorithme utilisé}
+On choisira l'algorithme de recherche utilisé grâce a l'argument '-A','--algorithm ALGORITHM' ou ALGORITHM est un algorithme de recherche utilisé ('ab','mm','mc').
+\begin{itemize}
+    \item \textbf{Prerequis :} (F24.) Mode Ia (F53.) Algorithme de recherche Minimax,(F54.) $\alpha \beta$ - pruning, (F56.) Monte Carlo Tree Search.
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 02/03/25
+    \item  \textbf{Test :} On verifia la conformité de ALGORITHM.
+\end{itemize}
+\end{itemize}
+\end{itemize}
+\newpage
+\subsection{Interface utilisateur}
+\begin{itemize}[label=\textbullet]
+\item \textbf{F25 : Interface en ligne de commande}\\
+Le programme devra posséder une interface en ligne de commande qui permette une interaction avec l’utilisateur via le terminal. Cette interface textuelle sera lancée par défaut par le programme.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F42 ,F43,F31
+    \item \textbf{Développeur :} Julien
+    \item \textbf{Date de livraison :} 13/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item  wait() : attend que l'utilisateur tape quelque chose et qui prends en compte ce que ce dernier tape. 
+        \item interpretate(string cmd) : récupère ce qui a était tapé par l'utilisateur et exécute les fonctions correspondantes (par exemple, si le joueur entre un coup, la fonction interprate lance les fonctions suivantes : is\_move\_legal(), do\_move()) , renvoie true si l'interpretation se déroule sans problème ( que toute les fonctions appelées par interprate s'exécute correctement ) false si une seule des fonctions fait une erreur.
+    \end{itemize}
+    \item \textbf{Signature :}
+    \begin{itemize}
+        \item wait() 
+        \item bool interpretate(string cmd)
+    \end{itemize}
+    \item \textbf{Tests :} 
+    \begin{itemize}
+        \item L’interface en ligne de commande doit se lancer par défaut lorsque le jeu est lancé.
+        \item Toutes les options doivent donc s’exécuter correctement lorsque l’utilisateur les lance. Tout ce que le joueur écrit doit êre correctement interprété que cela produise une erreur ou non. On peut donc avoir une fonction de test bool test\_interpretate() qui appelle interpretate(cmd) et qui vérifie que cmd est bien interprétée. Cette fonction renvoie true si la commande qui a été donnée en paramètre celle qui est appelée par la fonction interpretate sont les mêmes. On testera en donnant des commandes valides en paramètre et si elles s'exécutent correctement , on pourra aussi essayer en donnant des comandes invalides et vérifier le résultat.
+        
+    \end{itemize}
+\end{itemize}
+\item \textbf{F26 : Interface graphique}\\
+Le programme devra posséder une interface graphique qui permette les mêmes interactions que sur le CLI avec l’utilisateur via une fenêtre graphique. Cette interface graphique sera lancée si l’option ‘-g’, ‘--gui’ est donnée.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F25,F31,F45,F46,F47,F48,F49,F50,F51
+    \item \textbf{Développeur :} Emeline
+    \item \textbf{Date de livraison :} 13/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item Fonction wait() qui attend une interaction de l'utilisateur avec l'interface graphique ( soit un clic souris soit une interaction clavier selon ce qu'on implémentera)
+        \item Fonction interpretate() similaire à celle de l'interface en ligne de commande sauf que les conditions de déclenchement sont différentes.
+    \end{itemize}
+    \item  \textbf{Test :} 
+    \begin{itemize}
+        \item L’interface graphique doit se lancer lorsque l’option ‘-g’ ou ‘--giu’ est  donnée.
+        \item Cette dernière doit comporter différents menus correspondants aux différentes options écrites pour l’interface ligne de commande. Toutes les options doivent donc s’exécuter correctement lorsque l’utilisateur les lance. On peut tester la fonction interpretate de la même manière que le besoin précédent ( F25 ).
+    \end{itemize}
+\end{itemize}
+\item \textbf{F27 : Affichage du plateau}\\
+A chaque coup, le programme affiche le plateau, le temps pour les joueurs si la partie est en mode Blitz, le score pour chaque joueur qui sera le nombre de cases accessibles pour chaque joueur et le nombre de cases définitivement bloquées . En affichage ASCII on représente les pièces noires par des minuscules et les pièces blanches en majuscules , les reines sont représentés par ‘q/Q’, les cases vides par '\textunderscore' et les cases définitivement bloquées par 'X' .
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F44 (état du jeu)
+    \item \textbf{Développeur :} Calliste
+    \item \textbf{Date de livraison :} 13/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \itemune Fonction printBoard()  qui affichera le plateau ainsi que les différentes informations listées ci-dessus. Ces dernières s'obtiennent via des fonctions, par exemple le score via la fonction get\_score(), le nombres de cases bloquées via la fonction get\_blocked\_square(),...
+    \end{itemize}
+    \item  \textbf{Test :} 
+    \begin{itemize}
+        \item On peut tester cette fonction en vérifiant si chaque information affichée correspond à la valeur que l’on attend.
+    \end{itemize}
+    \end{itemize}
+\item \textbf{F28 : Notation des coups}\\
+Les coups sont notés en notation algébrique, par exemple le coup ‘e2-e4 e6’ déplace une reine de la case e2 à la case e4 puis bloque la case e6 avec une flèche. Les lettres de ‘a’ à ‘j’ notent les colonnes et les chiffres de ‘1’ à ‘10’ les lignes. Les règles doivent être respectées notamment si un coup illégal est joué alors un message d’erreur sera affiché et le joueur devra jouer un nouveau coup. 
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F42 (Etat du jeux)
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 16/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item On utilisera la fonction is\_move\_legal() (implémenté pour le besoin F42) 
+    \end{itemize}
+    \item  \textbf{Test :} 
+    \begin{itemize}
+        \item On testera en donnant des coups valides lorsque le joueur doit jouer et on vérifiera que le coup se joue correctement , de plus on pourra essayer de donner des coups invalides par exemple f44-e4, ou encore e4-e2.
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{F28.1 : Classe Move}\\
+Sous-besoin: On peut créer une classe move afin d’implémenter les déplacements, par exemple si le joueur blanc déplace une reine de la case e2 à e4 puis bloque la case e6 alors le déplacement sera sauvegardé comme suit : W e2 e4 e6 où on chaque partie du déplacement sera un paramètre que l’on pourra accèder via des getter, e2 sera sauvegardé sous la forme d’un tuple composé de un char ‘e’ et d’un int ‘2’
+\begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 16/02/25
+    \item \textbf{\textbf{Fonctions :}}
+    \begin{itemize}
+        \item get\_player() renvoie le joueur qui a  le coup
+        \item get\_destination() renvoie la case d’arrivée du coup
+        \item get\_begin() renvoie la case de départ du coup
+        \item get\_arrow() renvoie la case bloqué par la flèche
+        \item translate((char*int)) : traduit la valeur de la colonne en chiffre ( e en 5) et rrenvoie le tuple mis à jour (e*2 -> 5*2)
+    \end{itemize}
+    \item \textbf{Signatures :}
+    \begin{itemize}
+        \item char get\_player()
+        \item string get\_destination()
+        \item string get\_begin()
+        \item string get\_arrow()
+        \item string translate((char*int))
+
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+        \item get\_player() : on vérifie que le joueur renvoyée est bien celui qui a joué le coup
+
+        \item get\_destination() : on check que la destination renvoyée est bien la bonne
+ 
+        \item get\_begin() : on vérifie que la case de départ est bien la bonne
+
+        \item get\_arrow() : on vérifie que la case renvoyée est bien bloquée
+        \item translate((char * int)): on vérifie que la valeur renvoyée 
+
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{F29 : Représentation de l’historique}\\
+L'historique sera représenté comme une liste des tours du jeu. Un exemple de représentation pourrait être : ‘1. B h4-h5 h7 W e3-e5 e8’
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F28.1
+    \item \textbf{Développeur :} Baptitse
+    \item \textbf{Date de livraison :} 16/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item push() qui permet de mettre dans l’historique un coup, renvoie true si la fonction s’est exécuté correctement false sinon.
+        \item pop() qui permet de retirer le dernier coup de l'historique, renvoie true si la fonction s’est exécuté correctement false sinon.
+        \item get\_histo() qui renvoie la liste de l’historique
+    \end{itemize}
+    \item \textbf{Signature :}
+    \begin{itemize}
+        \item bool push(Move move)
+        \item bool pop()
+        \item Hist get\_histo()
+    \end{itemize}
+    \textbf{Tests :}
+    \begin{itemize}
+        \item bool push() on teste si le coup est bien dans l’historique au bon endroit. Renvoie true si c'est le cas false sinon.
+        \item bool pop() on teste si le coup n’est plus dans l’historique. Renvoie true si c'est le cas false sinon.
+        \item bool get\_histo() on teste si tout l’historique est bien retourné. Renvoie true si c'est le cas false sinon.
+    \end{itemize}
+\end{itemize}
+\item \textbf{F30 : Abandon}\\
+Le programme devra permettre à un joueur d’abandonner la partie en cours de route.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F25,F26
+    \item \textbf{Développeur :} Julien
+    \item \textbf{Date de livraison :} 20/02/25
+    \item La fonction qui attend que l’utilisateur agisse aura une nouvelle interaction, par exemple pour l’interface ligne de commande on peut avoir une option ‘-a’ qui fait abandonner le joueur, et pour l’interface graphique on peut avoir une nouvelle option dans un menu par exemple le menu ‘File’.
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item abandon() : quitte le jeu, renvoie true si exécution réussie
+    \end{itemize}
+    \item \textbf{Signature :}
+    \begin{itemize}
+        \item bool abandon()
+    \end{itemize}
+    \textbf{Tests :} 
+    \begin{itemize}
+        \item on essaie les options mises en place et on vérifie que la partie est bien abandonnée.
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{F31 : Affichage des messages}\\
+Le programme devra afficher des messages d’information pendant la partie en fonction du mode dans lequel il est.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F32
+    \item \textbf{Développeur :} Teo
+    \item \textbf{Date de livraison :} 20/02/25
+    \item \textbf{Fonctions :} 
+    \begin{itemize}
+        \item print\_message(string string) : affiche le message donnée en paramètre dans l'invite de commande si on est en mode ligne de commande.
+    \end{itemize}
+    \textbf{Tests :} 
+    \begin{itemize}
+        \item on regarde si une action du joueur doit afficher un message et on vérifie que le message affiché et celui que l'on attend.
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{F32 : Quitter et sauvegarder une partie}\\
+Le programme devra permettre de quitter une partie en cours et de la sauvegarder dans un fichier.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F27 (Affichage du plateau)
+    \item \textbf{Développeur :} Emeline
+    \item \textbf{Date de livraison :} 23/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item quit() : quitte la partie , renvoie true si exécution réussie
+        \item save() : sauvegarde la partie dans un fichier au format ascii simplifié contenant les infos suivantes : le joueur courant, le plateau affiché comme indiqué dans le besoin F27, renvoie true si exécution réussie
+    \end{itemize}
+    \textbf{Signature :} 
+    \begin{itemize}
+        \item bool quit()
+        \item bool save(File file)
+    \end{itemize}
+    \textbf{Tests :} 
+    \begin{itemize}
+        \item quit() : on vérifie que lorsque que la fonction est exécutée le jeu se quitte correctement
+        \item save() : on vérifie que lorsque la fonction est exécutée , le fichier de sauvegarde contient bien les bonnes informations, de plus on peut aussi essayer de charger le fichier de sauvegarde et voir si la partie est restaurée correctement
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{F33 : Sauvegarde de l’historique}\\
+Le programme devra pouvoir sauvegarder l’historique des coups joués dans un fichier à la demande de l’utilisateur.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F29 (Représentation de l’historique), F32 (Quitter et sauvegarder une partie)
+    \item \textbf{Développeur :} Calliste
+    \item \textbf{Date de livraison :} 23/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item write\_histo() : renvoie true si on à pu écrire l’historique dans la file false autrement. 
+    \end{itemize}
+    \textbf{Signature :} 
+    \begin{itemize}
+        \item bool write\_histo(File file)
+    \end{itemize}
+    \textbf{Tests :} 
+    \begin{itemize}
+        \item write\_histo() : on test que l’historique est écrit au bon endroit, bien écrit et en entier.
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{F34 :  Naviguer dans l’historique}\\
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F29 (Représentation de l’historique)
+        \item \textbf{Développeur :} Baptiste
+    \item \textbf{Date de livraison :} 23/02/25
+        \item \textbf{Fonctions :}
+        \begin{itemize}
+            \item next\_move() nous renvoie le coup précédent de celui en paramètre.
+            \item previous\_move() nous renvoie le coup qui vient après celui des paramètres.
+        \end{itemize}
+        \item \textbf{Signatures :}
+        \begin{itemize}
+            \item Move next\_move(int indice)
+            \item Move previous\_move(int indice) 
+        \end{itemize}
+        \item \textbf{Tests unitaires :}
+        \begin{itemize}
+            \item next\_move() on test si cela fonctionne et que ça nous retourne bien une erreur si on essaie d’avoir un next move qui n’existe pas.
+            \item previous\_move() on test si cela fonctionne et que ça nous retourne bien une erreur si on essaie  d’avoir un previous move qui n’existe pas.
+        \end{itemize}
+    \end{itemize}
+\item \textbf{F35 : Afficher une partie}\\
+\begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F34(Naviguer dans l’historique)
+        \item \textbf{Développeur :} Calliste
+        \item \textbf{Date de livraison :} 27/02/25
+        \item \textbf{Fonctions :}
+        \begin{itemize}
+            \item print\_histo() qui affiche dans la console les derniers coups joué (le paramètre panel nous permet de décider combien de plateau on veut afficher)
+        \end{itemize}
+        \item \textbf{Signatures :}
+        \begin{itemize}
+            \item bool print\_histo(int board)
+        \end{itemize}
+        \item \textbf{Tests unitaires :}
+        \begin{itemize}
+            \item print\_histo() On teste si la fonction affiche ce qui est désiré.
+        \end{itemize}
+    \end{itemize}
+\item \textbf{F36 : Recommencer une partie}\\
+\begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Développeur :} Emeline
+        \item \textbf{Date de livraison :} 27/02/25
+        \item \textbf{Fonctions :}
+        \begin{itemize}
+            \item play\_again() qui garde les mêmes configuration que la partie précédente mais nous remet au début. 
+        \end{itemize}
+        \item \textbf{Signatures :}
+        \begin{itemize}
+            \item bool play\_again()
+        \end{itemize}
+        \item \textbf{Tests unitaires :}
+        \begin{itemize}
+            \item play\_again() On doit tester si la partie garde les mêmes configuration et que le plateau soit bien initialisé.
+        \end{itemize}
+    \end{itemize}
+\item \textbf{F37 : Fin de partie}\\
+\begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :}  F40(Plateau de jeux(fonction :  is\_game\_over))
+        \item \textbf{Développeur :} Emeline
+        \item \textbf{Date de livraison :} 02/03/25
+        \item \textbf{Fonctions :}
+        \begin{itemize}
+            \item display\_end\_game() Qui affichera le résultat de la partie en fonction du int en paramètre. 
+        \end{itemize}
+        \item \textbf{Signatures :}
+        \begin{itemize}
+            \item bool display\_end\_game(int winner)
+        \end{itemize}
+        \item \textbf{Tests unitaires :}
+        \begin{itemize}
+            \item display\_end\_game() On vérifie que le display est bien celui désiré en fonction du int.
+        \end{itemize}
+    \end{itemize}
+\item \textbf{F38 : Rejouer une partie}\\
+\begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} \textbf{Prérequis :}  F34(Naviguer dans l’historique)
+        \item \textbf{Développeur :} Calliste
+        \item \textbf{Date de livraison :} 02/03/25
+    \end{itemize}
+
+\end{itemize}
+
+
+
+\subsection{Formats d'entrée/sortie}
+\begin{itemize}[label=\textbullet]
+\item \textbf{F39 : Fichier de configuration}\\
+Le programme devra être capable de lire un fichier de configuration (.chessrc) qui contiendra les options par défaut du programme. Ce fichier sera lu au démarrage du programme et les options qu’il contient seront utilisées par défaut. Les options passées en ligne de commande devront écraser les options du fichier de configuration. On utilisera le format INI pour ce fichier.
+\begin{itemize}
+    \item \textbf{Type :} Besoins fonctionnel
+    \item \textbf{Prérequis :} F15 (Usage général)
+    \item \textbf{Développeur :} Baptiste
+    \item \textbf{Date de livraison :} 28/02/25
+    \item \textbf{Fonctions :}
+    \begin{itemize}
+        \item read\_file\_config() : lie un fichier INI .chessrc et retourne un Map prévu pour enregistrer les options. Si le fichier .chessrc est incomplet, alors les informations manquantes seront prises dans un Map rempli de toutes les configurations par défaut.
+        \item apply\_option\_cli() : applique les options passées en ligne de commande en écrasant les données du hashmap et en modifiant le fichier INI
+    \end{itemize}
+    \textbf{Signature :} 
+    \begin{itemize}
+        \item Map<string,string> read\_file\_config (File file)
+        \item Map<String, String> apply\_option\_cli(Map<String, String> config, Map<String, String> args)
+    \end{itemize}
+    \textbf{Tests :} 
+    \begin{itemize}
+        \item read\_file\_config() : Tester de lire un fichier .chessrc valide
+        \item read\_file\_config() : Tester de lire un fichier .chessrc manquant ou corrompu
+        \item apply\_option\_cli() : Tester d’écraser les données INI avec des arguments en ligne de commande
+    \end{itemize}
+\end{itemize}
+\end{itemize}
+\subsection{Structure internes}
+\begin{itemize}[label=\textbullet]
+    \item \textbf{F40 - Plateau de jeux }
+    \begin{itemize}
+        \item \textbf{Type :} Besoins fonctionnel
+        \item \textbf{Prérequis :} F41 (bitboard) F28.1 (classe moove)
+        \item \textbf{Développeur :} Baptiste et Teo
+        \item \textbf{Date de livraison :} 09/02/25
+        \item \textbf{Fonctions :}
+            \begin{itemize}
+                \item create() qui créer un plateau, renvoie true si cela à pu être effectué, false sinon. 
+                \item do\_move() qui joue un coup et fait en sorte que tous les bitboards soient modifiés en conséquence.
+                \item move\_queen() déplace une reine (fonction auxiliaire de do\_move())
+                \item shoot\_arrow() tire une flèche (fonction auxiliaire de do\_move())
+                \item is\_move\_legal() regarde que le coup donné en paramètre peut être joué, renvoie true si oui false sinon.
+                \item is\_game\_over() regarde si un des joueurs ne peux plus jouer de coup, renvoie le numéro du joueur gagnant si c’est le cas, si il y a une égalité renvoie 3 si le match n’est pas fini renvoie 0.
+                \item get\_piece() qui retourne la pièce sur la case donnée.	
+            \end{itemize}
+        \item Signature de la classe plateau:
+            \begin{itemize}
+                \item clase Board (int length, int width)
+            \end{itemize}
+        \item \textbf{Signatures :}
+            \item bool create(int width, int length)
+            \item bool do\_move(move\_t move)
+            \item bool move\_queen(move\_t move)
+            \item bool shoot\_arrow(move\_t move)
+            \item bool is\_move\_legal(move\_t move)
+            \item int is\_game\_over()
+            \item int get\_piece(int length, int width)
+        \item \textbf{Tests unitaires :}
+            \item create() on teste si le plateau ainsi que tous les bitboard on bien était créer avec les bonnes tailles.
+            \item do\_move() on teste si la case mise en paramètre, à bien était modifiée sur tous les bitboards ainsi que l’ancienne case de la reine.
+
+            \item move\_queen() on teste si les case de source et de destination de la reine on était modifié conformément au coup joué.
+
+            \item shoot\_arrow() on test si la case des bitboards on bien était modifié.\\
+            Les différentes sortes de coups:
+            \begin{itemize}
+                \item déplacer une reine sur une case vide / nous rend True
+
+                \item déplacer une reine sur une case vide mais il y a un obstacle / nous rend False
+
+                \item déplacer une reine sur une case pleine / nous rend False
+
+                \item déplacer une reine sur une case pleine mais il y a un obstacle / nous rend False
+
+                \item déplacer une reine sur la même case / nous rend False
+
+                \item déplacer une flèche sur une case vide / nous rend True
+
+                \item déplacer une flèche sur une case pleine / nous rend False
+
+                \item tirer une flèche sur une case vide / nous rend True
+
+                \item tirer une flèche sur une case pleine / nous rend False
+                \item tirer une flèche sur une case vide mais il y a un obstacle / nous rend False
+                \item tirer une flèche sur une case pleine mais il y a un obstacle / nous rend False
+            \end{itemize}
+            \item is\_game\_over() on teste avec plusieurs configuration si la partie est terminée et si le int renvoyé correspond avec le plateau.
+            \item get\_piece() on teste si la pièce retournée est la bonne.            
+    \end{itemize}
+    
+\item \textbf{F41 : Module bitboard }\\
+    \begin{itemize}
+        \item \textbf{Type :} Besoin non fonctionnel 
+        \item \textbf{Développeur :} Calliste et Emeline
+        \item \textbf{Date de livraison :} 09/02/25
+        \item \textbf{Fonctions :}
+            \begin{itemize}
+                \item set\_square() qui met un bit d’une case du bitboard sur l’opposé de ce qu’il était, renvoie true si cela à pu être effectué false autrement.
+                \item set\_bitboard() qui prend une file et retourne un bitboard correspondant, renvoie true si cela à pu être effectué false autrement.
+
+                \item create() créer un bitboard, renvoie true si cela à pu être effectué false autrement.
+
+                \item get\_square() qui récupère le contenu de la case demandée, renvoie true si il y a un 1 dans la case, false sinon.
+
+                \item get\_width() récupère la taille horizontale du bitboard.
+
+                \item get\_length() récupère la taille verticale du bitboard.
+
+            \end{itemize}
+        \item \textbf{Signatures :}
+            \begin{itemize}
+                \item bool set\_square(board\_t board, int i, int j)
+
+                \item bool set\_bitboard(file file)
+
+                \item bool create(int horizontal, int vertical)
+
+                \item bool get\_square(board\_t board, int i, int j)
+
+                \item int get\_width(board\_t board)
+                \item 	int get\_length(board\_t board)
+            \end{itemize}
+        \item \textbf{Tests unitaires :}
+            \begin{itemize}
+                \item set\_square() on attribue à une case une nouvelle valeur, on vérifie que c’est bien le cas avec get\_square().
+
+                \item set\_bitboard() on vérifie que chaque case du bitboard à la bonne donnée. 
+
+                \item create() on vérifie que le bitboard est de la bonne taille et que tous les éléments sont initialisés à 0. 
+                \item get\_square on vérifie que ce qui est retourné correspond bien à l'élément dans la case.
+
+                \item get\_width()/get\_length() on vérifie que la longueur donnée soit la bonne.
+
+            \end{itemize}
+    \end{itemize}
+
+\item \textbf{F42 : Etat du jeux  }\\
+    \begin{itemize}
+   
+        \item \textbf{Type :} Besoin non fonctionnel 
+        \item \textbf{Prérequis :} F41 (bitboard), F40 (plateau de jeux) F29 (historique)
+        \item \textbf{Développeur :} Julien
+        \item \textbf{Date de livraison :} 09/02/25
+        \item \textbf{\textbf{Fonctions :}} 
+            \begin{itemize}
+                \item print\_board() affiche dans le terminal le plateau de jeux en ascii.
+
+                \item get\_blocked\_square() qui renvoie le nombre de case bloquée (flèche).
+
+                \item get\_player() renvoie le joueur courant.
+
+                \item get\_time() renvoie le temps restant d’un joueur.
+
+            \end{itemize}
+        \item \textbf{Signatures :}
+            \begin{itemize}
+                \item bool print\_board()
+
+                \item int get\_blocked\_square()
+
+                \item player\_t get\_player()
+                \item time\_t get\_time(player\_t player) 
+            \end{itemize}
+        \item \textbf{Tests unitaires :}
+            \begin{itemize}
+                \item print\_board() on regarde que le print effectué est conforme.
+
+                \item get\_blocked\_square() on test que le nombre de flèche soit égale au nombre retourné
+
+                \item get\_player() on vérifie que le joueur renvoyé soit bien le bon
+                \item get\_time() on vérifie que pour le joueur demandé le son temps restant est le bon.
+
+            \end{itemize}
+    \end{itemize}
+\end{itemize}
+
+
+\subsection{Interface graphique}
+\begin{itemize}[label=\textbullet]
+    \item \textbf{F43 : Fonctions de base }\\
+    Toutes les fonctions demandées pour l’interface en console devront être implémentées dans l’interface graphique.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F12 (bibliothèque graphique)
+        \item \textbf{Développeur :} Calliste
+        \item \textbf{Date de livraison :} 16/03/25
+        \item Toutes les fonctions demandées pour l’interface en console devront être implémentées dans l’interface graphique.
+        \item \textbf{\textbf{Fonctions :}} 
+        \begin{itemize}
+            \item create\_scene() lance le canva, on appelle cette fonction pour ouvrir la fenêtre du jeu.
+            \item create\_grid() dessine la grille 
+        \end{itemize}
+        \item Signature des fonctions:
+        \begin{itemize}
+            \item create\_scene(Grid grid) 
+            \item Grid create\_grid(int width, int length)
+        \end{itemize}
+        \item \textbf{Tests unitaires :}
+        \begin{itemize}
+            \item create\_scene() on vérifie que interface se lance bein
+            \item create\_grid() on vérifie que la grille s’affiche correctement sur l’interface graphique
+
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{F44 : Faire un menu }
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F43 
+        \item \textbf{Développeur :} Calliste
+        \item \textbf{Date de livraison :} 30/03/25
+        \item Requiert une classe menubar
+        
+    \end{itemize}
+    \item \textbf{F44.1 : Menu ‘File’}\\
+    L’interface graphique devra comporter un menu principal avec diverses options.
+
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F39 (fichier de configuration) F32 (Quitter et sauvegarder une partie) F30 (Abandon) F36 (recommencer une partie) F38 (Chargé un fichier d’historique) 
+        \item On ajoute un nouveau menu dans menubar intitulé File et dedans on ajoutera les items suivant:
+        \begin{itemize}
+            \item New Game : qui nous permet de jouer une nouvelle partie
+            \item Load game :  qui nous permet de charger une partie à partir d’un fichier
+            \item save game : qui nous permet de sauvegarder une partie en cours 
+            \item quit : qui nous permet de quitter
+            \item help : nous permet d’afficher de l’aide
+            \item settings : nous permet de changer la configuration
+        \end{itemize}
+        
+    \end{itemize}
+    \item \textbf{F44.2 : Menu ‘Game’ }\\
+    L’interface graphique devra comporter un menu de jeu qui permettra de demander un conseil (‘Hint’), naviguer dans l’historique (revenir en arrière, aller en avant,etc)
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F34 (naviguer dans l’historique)
+
+        \item On ajoute un nouveau menu dans menubar intitulé Game et dedans on ajoutera les items suivant:
+        \begin{itemize}
+            \item Hint : demander un conseil
+            \item previous : permettant de remonter l’historique
+            \item next : permettant de revenir à la version la plus actuelle de la partie
+        \end{itemize}
+    \end{itemize}
+    
+
+    \item \textbf{F44.3 : Menu ‘About’ }\\
+        L’interface graphique devra comporter un menu d’options qui permettra de consulter des informations sur le programme (version, auteurs,...).
+        \begin{itemize}
+            \item \textbf{Type :} Besoin fonctionnel
+            \item On ajoute un nouveau menu dans menubar intitulé About
+            \item \textbf{\textbf{Fonctions :}}
+            \begin{itemize}
+                \item GridPane create\_grid\_about(int width, int length) qui affiche une interface dans laquelle on à la version du projet, les auteurs …
+
+            \end{itemize}
+        \end{itemize}
+        
+    \item \textbf{F46 : Affichage des coups joués}\\
+    L’interface graphique devra afficher sur un coté de l’interface, les coups joués lors de la partie en les numérotant.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F34 (naviguer dans l’historique)
+        \item \textbf{Développeur :} Emeline
+            \item \textbf{Date de livraison :} 16/03/25
+        \item Ajout d’une classe sidebar
+        \item \textbf{\textbf{Fonctions :}}
+        \begin{itemize}
+            \item refrech\_sidebar() sert à rafraîchir l’affichage de la sidebar
+            \item create\_sidebar() sert à créer la sidebar
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{F47 : Configuration d’une nouvelle partie }\\
+    L’item ‘New Game’ du menu ‘File’ permettra de mener l’utilisateur à une fenêtre de configuration de la partie qui sera déjà remplie avec les paramètres par défaut. Qu’ils soient modifiés ou non, l’utilisateur pourra lancer la partie en cliquant sur ‘Start’.
+    \begin{itemize}
+        \item \textbf{Type :} Besoin fonctionnel
+        \item \textbf{Prérequis :} F44.2 (Menu file)
+        \item \textbf{Développeur :} Emeline
+        \item \textbf{Date de livraison :} 30/03/25
+        \item \textbf{\textbf{Fonctions :}}
+        \begin{itemize}
+            \item GridPane create\_grid\_game\_config(int width, int length) qui affiche une interface dans laquelle on peut modifier là configuration d’une nouvelle partie.
+
+        \end{itemize}
+    \end{itemize}
+\end{itemize}
+
+\subsection{Intelligence artificielle}
+
+\begin{itemize}[label=\textbullet]
+\item \textbf{F48. Heuristique d’évaluation de position}\\
+    Le programme devra comporter au moins une fonction capable de prendre un état du jeu et de lui donner un score en fonction de différents critères qui sembleront pertinents.
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Julien
+    \item \textbf{Date de livraison :} 16/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+        \item F48.1. Identifier les critères pertinents pour évaluer une position (ex. : cases sécurisées, blocage des adversaires).
+        \item F48.2. Implémenter une fonction pour évaluer la position en fonction des critères.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{\textbf{Signature :}} \texttt{double evaluate\_position(GameState state)}
+        \item \textbf{Entrée :} Un état du jeu (\texttt{GameState}).
+        \item \textbf{Sortie :} Un score (\texttt{double}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{Entrée :} État du jeu initial. \textbf{Sortie attendue :} Score neutre (ex. : 0).
+        \item \textbf{Entrée :} État avec une amazone bloquée. \textbf{Sortie attendue :} Score négatif pour l’adversaire.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F49. Algorithme de recherche Minimax}\\
+    Le choix du meilleur coup se fera via une exploration de l’arbre des coups possibles via l'algorithme de recherche Minimax. Cette option sera activée par défaut si le programme est lancé en mode joueur artificiel.
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Baptiste
+        \item \textbf{Date de livraison :} 23/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+        \item F49.1. Implémenter une fonction pour explorer l’arbre des coups via Minimax.
+        \item F49.2. Intégrer une évaluation des positions pour chaque nœud de l’arbre.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \footnotesize
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{\textbf{Signature :}} \texttt{Move minimax(GameState, int depth)}
+        \item \textbf{Entrée :} Un état du jeu (\texttt{GameState}) et une profondeur maximale (\texttt{int depth}).
+        \item \textbf{Sortie :} Le meilleur coup (\texttt{Move}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{Entrée :} État avec un seul coup possible. \textbf{Sortie attendue :} Le coup unique.
+        \item \textbf{Entrée :} État avec plusieurs options. \textbf{Sortie attendue :} Le coup optimal selon l’évaluation.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F50. AlphaBeta-pruning}\\
+  Le choix du meilleur coup se fera via une exploration de l’arbre des coups possibles via l’algorithme de l’AlphaBeta-pruning. Cette option sera activée par défaut si le programme est lancé en mode joueur artificiel.
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Baptiste
+        \item \textbf{Date de livraison :} 16/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+        \item F50.1. Implémenter l’algorithme AlphaBeta-pruning pour réduire les branches à explorer.
+        \item F50.2. Intégrer une évaluation efficace des positions à chaque nœud.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \footnotesize
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{\textbf{Signature :}} \texttt{Move alpha\_beta(GameState, int depth, double alpha, double beta)}
+        \item \textbf{Entrée :} État du jeu (\texttt{GameState}), profondeur (\texttt{int depth}), bornes alpha et beta (\texttt{double}).
+        \item \textbf{Sortie :} Le meilleur coup (\texttt{Move}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{Entrée :} État simple. \textbf{Sortie attendue :} Même résultat que Minimax, mais avec moins de calculs.
+        \item \textbf{Entrée :} Arbre avec branches inutiles. \textbf{Sortie attendue :} Les branches inutiles ne sont pas explorées.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F51. Exploration peu profonde préliminaire}\\
+  L’option \texttt{--ai-shallow} permettra d’activer une exploration préliminaire peu profonde de l’arbre des coups possibles puis d’ordonner les coups en fonction de leur intérêt, ceci pour tirer le maximum de profit de l’AlphaBeta-pruning.
+  \small
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Teo
+        \item \textbf{Date de livraison :} 16/03/25
+    \item \textbf{Prérequis :}
+    \begin{itemize}
+        \item Néssecite un algorithme alpha-beta fonctionel.
+        \item Néssecite une gestion des options.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \footnotesize
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{\textbf{Signature :}} \texttt{List<Move> short\_exploration(GameSate, int depth)}
+        \begin{itemize}
+        \item Un état du jeu (\texttt{GameState}).
+        \item Une profondeur limite (\texttt{int depth}).
+      \end{itemize}
+        \item \textbf{Sortie :} Une liste ordonnée de coups(\texttt{List<Move>}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{Entrée :} État initial avec profondeur 1. \textbf{Sortie attendue :} Liste de tous les coups possibles ordonnés par heuristique.
+      \item \textbf{Entrée :} État complexe avec profondeur 2. \textbf{Sortie attendue :} Liste partielle des coups explorés et ordonnés.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F52. Monte Carlo Tree Search}\\
+  L’option \texttt{--ai-mode mcts} remplacera l’algorithme d’exploration par défaut par un algorithme de Monte Carlo Tree Search (MCTS).
+  \small
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Teo
+        \item \textbf{Date de livraison :} 23/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+      \item F52.1. Implémenter un algorithme MCTS pour explorer les coups possibles.
+      \item F52.2. Intégrer le choix entre MCTS et les autres algorithmes via des options.
+    \end{itemize}
+    \footnotesize
+    \item \textbf{\textbf{Fonctions :}}
+    \begin{itemize}
+    \footnotesize
+      \item \textbf{\textbf{Signature :}} \texttt{Move monte\_carlo\_search(GameState state, int time\_limit)}
+      \item \textbf{Entrée :}
+      \begin{itemize}
+        \item Un état du jeu (\texttt{GameState}).
+        \item Une limite de temps (\texttt{int time\_limit}).
+      \end{itemize}
+      \item \textbf{Sortie :} Le meilleur coup trouvé (\texttt{Move}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \footnotesize
+    \begin{itemize}
+    \footnotesize
+      \item \textbf{Entrée :} État simple avec un temps limite de 2 secondes. \textbf{Sortie attendue :} Un coup valide.
+      \item \textbf{Entrée :} État complexe avec un temps limite de 10 secondes. \textbf{Sortie attendue :} Coup optimal ou quasi-optimal.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F53. Profondeur de recherche}\\
+  L’option \texttt{--ai-depth DEPTH} permettra de spécifier la profondeur de recherche de l’algorithme de recherche.
+  \small
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Julien
+        \item \textbf{Date de livraison :} 23/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+      \item F53.1. Permettre à l’utilisateur de configurer la profondeur via une option.
+      \item F53.2. Adapter les algorithmes de recherche pour gérer la profondeur spécifiée.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \begin{itemize}
+      \item \textbf{\textbf{Signature :}} \texttt{void set\_search\_depth(int depth)}
+      \item \textbf{Entrée :} Une profondeur spécifiée (\texttt{int depth}).
+      \item \textbf{Sortie :} Aucun retour (\texttt{void}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+      \item \textbf{Entrée :} Profondeur 1. \textbf{Sortie attendue :} Algorithme limité à 1 niveau d’exploration.
+      \item \textbf{Entrée :} Profondeur 3. \textbf{Sortie attendue :} Exploration complète sur 3 niveaux.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F54. Choix des heuristiques}\\
+   Il doit être possible de gérer plusieurs heuristiques d’évaluation de position. L’option \texttt{--ai-heuristic HEURISTIC} permettra de spécifier l’reportheuristique choisie.
+  \small
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Julien
+        \item \textbf{Date de livraison :} 30/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+      \item F54.1. Créer plusieurs fonctions d’évaluation basées sur différents critères.
+      \item F54.2. Implémenter un mécanisme de sélection d’heuristiques via une option.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \begin{itemize}
+      \item \textbf{\textbf{Signature :}} \texttt{void select\_heuristic(string heuristic\_name)}
+      \item \textbf{Entrée :} Un nom d’heuristique (\texttt{string heuristic\_name}).
+      \item \textbf{Sortie :} Aucun retour (\texttt{void}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+      \item \textbf{Entrée :} Heuristique "blocage". \textbf{Sortie attendue :} Sélection réussie.
+      \item \textbf{Entrée :} Heuristique "sécurisation". \textbf{Sortie attendue :} Sélection réussie.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F55. Heuristique de fin de partie}\\
+  Créer au moins une heuristique de fin de partie pour optimiser l’évaluation des positions.
+  \small
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Teo
+        \item \textbf{Date de livraison :} 30/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+      \item F55.1. Identifier les critères spécifiques à une fin de partie (ex. : amazones bloquées, domination de l’espace).
+      \item F55.2. Implémenter une fonction dédiée à ces critères.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \begin{itemize}
+      \item \textbf{\textbf{Signature :}} \texttt{double endgame\_heuristic(GameState state)}
+      \item \textbf{Entrée :} Un état du jeu (\texttt{GameState}).
+      \item \textbf{Sortie :} Un score basé sur les critères de fin de partie (\texttt{double}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+      \item \textbf{Entrée :} Fin de partie avec amazones bloquées. \textbf{Sortie attendue :} Score élevé pour le joueur gagnant.
+      \item \textbf{Entrée :} Fin de partie équilibrée. \textbf{Sortie attendue :} Score proche de 0.
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{F56. Gestion des temps de réflexion}\\
+  Le programme devra permettre de limiter le temps alloué au calcul du prochain coup en fonction des paramètres définis par l’utilisateur.
+  \small
+  \begin{itemize}
+    \item \textbf{Type :} Besoin fonctionnel
+    \item \textbf{Développeur :} Baptiste
+        \item \textbf{Date de livraison :} 30/03/25
+    \item \textbf{Sous-besoins :}
+    \begin{itemize}
+        \item F56.1. Implémenter une gestion d’interruption du calcul lorsque la limite de temps est atteinte.
+    \end{itemize}
+    \item \textbf{\textbf{Fonctions :}}
+    \footnotesize
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{\textbf{Signature :}} \texttt{Move time\_limited\_move(GameState, int max\_time)}
+        \item \textbf{Entrée :} Un état du jeu (\texttt{GameState}) et un temps maximum (\texttt{int max\_time}).
+        \item \textbf{Sortie :} Le meilleur coup trouvé dans le temps imparti (\texttt{Move}).
+    \end{itemize}
+    \item \textbf{Tests unitaires :}
+    \begin{itemize}
+    \footnotesize
+        \item \textbf{Entrée :} Temps court, état complexe. \textbf{Sortie attendue :} Un coup calculé rapidement.
+        \item \textbf{Entrée :} Temps long, état simple. \textbf{Sortie attendue :} Le meilleur coup possible.
+    \end{itemize}
+  \end{itemize}
+\end{itemize}
+
+\section{Agenda prévisionnel de livraisons de besoins}
+Nous avons décider de réaliser deux agendas : un "optimiste" qui considère que tout se déroule sans accroc et un autre plus "réaliste" qui prend en compte le fait que l'on puisse avoir des difficultés pour réaliser certains besoins. Pour ce faire les besoins ont été réparties comme suit : 
+\newline
+\newline
+\includegraphics[width=0.3\textwidth]{légende.png}
+\newpage
+
+
+
+\begin{itemize}
+    \item Agenda prévisionnel "optimiste" de livraison des besoins Structures de données, Fonctionnalités et Interface utilisateur
+\end{itemize}
+\includegraphics[width=1\textwidth]{ganttall1.png}
+
+\begin{itemize}
+    \item Agenda prévisionnel "optimiste" de livraison des besoins Options en ligne de \newline commande 
+\end{itemize}
+\includegraphics[width=1.05\textwidth]{ganttall2.png}
+
+\begin{itemize}
+    \item Agenda prévisionnel "optimiste" de livraison des besoins Interface Graphique et Intelligence Artificielle 
+\end{itemize}
+\includegraphics[width=1.04\textwidth]{ganttall3.png}
+\label{fig1}
+
+\begin{itemize}
+    \item Agenda prévisionnel "réaliste" de livraison des besoins Partie 1
+\end{itemize}
+\includegraphics[width=1\textwidth]{gant1.png}
+
+\begin{itemize}
+    \item Agenda prévisionnel "réaliste" de livraison des besoins Options en ligne de commande
+\end{itemize}
+\includegraphics[width=1.05\textwidth]{gant2.png}
+
+\begin{itemize}
+    \item Agenda prévisionnel "réaliste" de livraison des besoins Interface Graphique et Intelligence Artificielle 
+\end{itemize}
+\includegraphics[width=1.04\textwidth]{gant3.png}
+
+
+
+
+% \printbibliography %Prints bibliography
+\end{document}

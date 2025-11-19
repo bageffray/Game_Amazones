@@ -1,0 +1,139 @@
+\documentclass{beamer}
+\usepackage{xskak, tikz}
+\usepackage{chessboard}
+\usepackage{graphicx} % Required for inserting images
+\usetheme{Boadilla}
+\usepackage{tikz}
+
+\title{PdP: Présentation du projet}
+\author{Master Bordeaux}
+
+\begin{document}
+\begin{frame}
+    \maketitle
+\end{frame}
+\begin{frame}{Sommaire}
+\tableofcontents
+\end{frame}
+\begin{frame}{Règle du jeux}
+\section{Règle du jeux}
+\begin{enumerate}
+    \item[$\blacktriangle$] Chaque joueur a 2 amazones 
+    \item[$\blacktriangle$] Le joueur blanc commence systématiquement la partie.
+    \item[$\blacktriangle$] Chaque action se divise en 2 parties: 
+        \begin{enumerate}
+            \item Déplacer un amazone (\symqueen) de même manière qu'une reine dans les échecs (verticalement et orthogonalement), il ne peut pas traverser un autre amazone ou une flèche.  
+            \item Ensuite, le joueur peut tirer une flèche depuis l'amazone qu'il vient de déplacer, cette flèche a les mêmes propriétés que le déplacement d'un amazone.
+        \end{enumerate}
+    \item[$\blacktriangle$] La partie se termine lorsqu'un joueur réalise la dernière action
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Règle du jeux}
+\begin{center}
+\newchessgame
+\setchessboard{
+  showmover=false, 
+  labelleft=true, 
+  labelbottom=true, 
+  labelright=false, 
+  labeltop=false, 
+  maxfield= j10, 
+  boardfontsize=10pt,
+  setblack={Qa7,Qd10,Qj7,Qg10},
+  addwhite={Qa4,Qd1,Qj4,Qg1}
+}
+\chessboard
+\setchessboard{
+  showmover=false, 
+  labelleft=true, 
+  labelbottom=true, 
+  labelright=false, 
+  labeltop=false, 
+  maxfield= j10, 
+  boardfontsize=10pt,
+  setblack={Qa7,Qd10,Qj7,Qg10},
+  addwhite={Qa4,Qd6,Qj4,Qg1},
+    color=red!50,
+  colorbackfield={g9}  
+}
+\chessboard
+\setchessboard{
+  showmover=false, 
+  labelleft=true, 
+  labelbottom=true, 
+  labelright=false, 
+  labeltop=false, 
+  maxfield= j10, 
+  boardfontsize=10pt,
+  setblack={Qd1,Qg1,Qe5,Qd10},
+  addwhite={Qe2,Qf7,Qj7,Qc8},
+  color=red!50,
+  pgfstyle=color,
+  opacity=0.5,
+  markfields={c1,e1,f1,a2,b2,d2,f2,g2,a3,b3,d3,e3,f3,g3,h3,b4,c4,f4,g4,b5,c5,d5,f5,h5,c6,e6,f6,g6,h6,i6,j6,c7,d7,e7,i7,a8,b8,d8,e8,g8,h8,i8,j8,b9,c9,d9,f9,i9,a10,e10,h10}
+}
+\chessboard
+\end{center}
+\end{frame}
+
+\begin{frame}{Liste des besoins visés}
+  \section{Liste des besoins visés}
+  \begin{enumerate}
+  \item[$\blacktriangle$]jouer dans différents modes de jeu (debug,verbose,blitz,contest,ia)
+  \begin{enumerate}
+      \item faire en sorte qu'il puisse choisir un coup et le faire
+      \item mise en place d'une heuristique évaluation position et une de fin de partie, avec la possibilité de choisir celle que l'on veut utilisé
+      \item mise en place d'un algorithme d'exploration des coups minimax, $\alpha$$\beta$-prunning et Monte Carlo Tree Search, avec possibilité de définir une profondeur de recherche
+      \item possibilité d'activer une exploration peu profonde préliminaire 
+      \item possibilité de définir un temps de réflexion de l'algorithme de recherche
+  \end{enumerate}
+  \item[$\blacktriangle$] timer selon mode de jeu
+  \item[$\blacktriangle$] pouvoir sauvegarder et charger une partie depuis un fichier  de configuration
+  \end{enumerate}
+  \end{frame}
+  \begin{frame}{Liste des besoins visés}
+  \begin{enumerate}
+  \item[$\blacktriangle$] pouvoir finir et quitter une partie ou l'abandonner
+  \item[$\blacktriangle$] pouvoir recommencer une partie depuis un fichier d'historique
+  \item[$\blacktriangle$] historique des coups dans une partie (sauvegarde,navigation, affichage)
+  \item[$\blacktriangle$] affichage ascii + interface graphique
+  \begin{enumerate}
+      \item menu file
+      \item menu game
+      \item menu about
+      \item affichage d'une partie en cours 
+      \item affichage des coups sur le coté de l'interface
+      \item configuration d'une nouvelle partie
+  \end{enumerate}
+  \end{enumerate}
+  \end{frame}
+  \begin{frame}{Algorithmes}
+  \section{Algorithmes}
+  
+  
+  \begin{enumerate}
+  \item Algorithme MiniMax
+  
+  \item Algorithme $\alpha$$\beta$-prunning  
+  
+  \item Algorithme Monte Carlo Tree Search
+  \end{enumerate}
+  
+  
+  \end{frame}
+  \begin{frame}{Structure de données}
+  \section{structure de données}
+  \begin{enumerate}
+      \item état du plateau : 3 bitboard
+      \begin{enumerate}
+          \item pour les blancs
+          \item pour les noirs
+          \item pour toutes les pièces
+  \end{enumerate}
+      \item joueur courant : classe joueur
+      \item timer
+      \item historique des coups joué : liste
+  \end{enumerate}
+  \end{frame}
+  \end{document}
